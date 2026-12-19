@@ -1,14 +1,12 @@
 node_modules/
-.venv/
-venv/
-__pycache__/
-*.py[cod]
-.next/
-*.tsbuildinfo
+dist/
+logs/
 .env
 .env.*
 !.env.example
 *.db
 *.db-shm
 *.db-wal
-logs/
+
+# Copy of the old Next.js frontend, kept locally after the move to React + Express
+_backup_nextjs/
