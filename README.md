@@ -1,7 +1,7 @@
 # CrimeLens
 
-CrimeLens (shown in the app as "Civic Alert") is a civic safety platform for
-submitting and tracking community reports. It is a React website with a
+Civic Alert is a civic safety platform for submitting and tracking community
+reports. It is a React website with a
 Node.js/Express API and a SQLite database.
 
 > **Status:** under active development. It is not a replacement for emergency
