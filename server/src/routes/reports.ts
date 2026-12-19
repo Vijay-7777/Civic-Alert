@@ -1,6 +1,7 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { Router } from "express";
 import { requireUser } from "../auth.ts";
+import { geocodeAddress } from "../chat/tools.ts";
 import { departments, reports, users, REPORT_TYPES, STATUSES, type Report, type ReportFilter, type Role, type User } from "../db.ts";
 import { inferDepartment } from "../departments.ts";
 import { HttpError, limit, oneOf, text } from "../http.ts";
@@ -37,6 +38,17 @@ export function findReport(reportId: unknown): Report {
 
 function coordinate(value: unknown, max: number): number | null {
   return typeof value === "number" && Number.isFinite(value) && Math.abs(value) <= max ? value : null;
+}
+
+/** Puts a report with only a typed address on the map. Runs after the response, so a slow lookup delays nobody. */
+async function locate(report: Report) {
+  if (!report.location || (report.latitude !== null && report.longitude !== null)) return;
+  try {
+    const found = await geocodeAddress(report.location);
+    if (found) reports.setPosition(report.id, found.lat, found.lon);
+  } catch (error) {
+    console.error("Address lookup failed:", error);
+  }
 }
 
 reportsRouter.get("/", (req, res) => {
@@ -113,6 +125,7 @@ reportsRouter.post("/", limit(20, 15), (req, res) => {
     departmentName,
   });
   res.status(201).json({ success: true, reportId: report.reportId, department: report.departmentName });
+  void locate(report);
 });
 
 reportsRouter.get("/:reportId/track", (req, res) => {

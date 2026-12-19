@@ -1,4 +1,5 @@
 import { Link, useNavigate } from "react-router-dom";
+import { StatusDialog } from "@/components/report/StatusUpdate";
 import { useSession } from "@/lib/session";
 import { useEffect, useState } from 'react';
 
@@ -114,63 +115,7 @@ export default function AdminDashboard() {
     }
   };
 
-  const [updatingStatus, setUpdatingStatus] = useState<Record<string, boolean>>({});
-  const [showStatusDialog, setShowStatusDialog] = useState<{ show: boolean, reportId: string | null, newStatus: Report['status'] | null }>({ show: false, reportId: null, newStatus: null });
-
-  const updateStatus = async (reportId: string, newStatus: Report['status']) => {
-    // If we're in the middle of an update, don't do anything
-    if (updatingStatus[reportId]) return;
-
-    // If dialog is already open, close it
-    if (showStatusDialog.show) {
-      setShowStatusDialog({ show: false, reportId: null, newStatus: null });
-      return;
-    }
-
-    // Show confirmation dialog for all status changes
-    setShowStatusDialog({ show: true, reportId, newStatus });
-    return;
-  };
-
-  const confirmStatusUpdate = async () => {
-    if (showStatusDialog.reportId && showStatusDialog.newStatus) {
-      await performStatusUpdate(showStatusDialog.reportId, showStatusDialog.newStatus);
-      setShowStatusDialog({ show: false, reportId: null, newStatus: null });
-    }
-  };
-
-  const performStatusUpdate = async (reportId: string, newStatus: Report['status']) => {
-    try {
-      setUpdatingStatus(prev => ({ ...prev, [reportId]: true }));
-
-      const res = await fetch(`/api/reports/${reportId}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: newStatus }),
-      });
-
-      if (!res.ok) {
-        const error = await res.json().catch(() => ({
-          message: 'Failed to update report status'
-        }));
-        throw new Error(error.message || 'Failed to update status');
-      }
-
-      // Refresh the reports list
-      await fetchReports();
-
-      // Show success feedback (you might want to replace this with a toast notification)
-
-    } catch (error) {
-      console.error('Error updating status:', error);
-      // In a real app, you might want to show an error toast here
-    } finally {
-      setUpdatingStatus(prev => ({
-        ...prev,
-        [reportId]: false
-      }));
-    }
-  };
+  const [statusChange, setStatusChange] = useState<{ reportId: string; newStatus: Report['status'] } | null>(null);
 
   const getStatusColor = (status: Report['status']) => {
     const colors = {
@@ -218,89 +163,9 @@ export default function AdminDashboard() {
     );
   }
 
-  // Status update confirmation dialog
-  const StatusUpdateDialog = () => {
-    if (!showStatusDialog.show || !showStatusDialog.newStatus || !showStatusDialog.reportId) {
-      return null;
-    }
-
-    const getStatusText = (status: Report['status']) => {
-      switch (status) {
-        case 'RESOLVED': return 'Resolved';
-        case 'DISMISSED': return 'Dismissed';
-        case 'IN_PROGRESS': return 'In Progress';
-        case 'PENDING': return 'Pending';
-        default: return status;
-      }
-    };
-
-    const getStatusColor = (status: Report['status']) => {
-      switch (status) {
-        case 'RESOLVED': return 'text-green-400';
-        case 'DISMISSED': return 'text-amber-400';
-        case 'IN_PROGRESS': return 'text-blue-400';
-        case 'PENDING': return 'text-amber-400';
-        default: return 'text-neutral-400';
-      }
-    };
-
-    const getButtonColor = (status: Report['status']) => {
-      switch (status) {
-        case 'RESOLVED': return 'bg-green-600 hover:bg-green-700 text-white';
-        case 'DISMISSED': return 'bg-amber-600 hover:bg-amber-700 text-white';
-        case 'IN_PROGRESS': return 'bg-blue-600 hover:bg-blue-700 text-white';
-        case 'PENDING': return 'bg-amber-600 hover:bg-amber-700 text-white';
-        default: return 'bg-neutral-600 hover:bg-neutral-700 text-white';
-      }
-    };
-
-    const statusText = getStatusText(showStatusDialog.newStatus);
-    const isUpdating = updatingStatus[showStatusDialog.reportId];
-
-    return (
-      <div
-        className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4"
-        onClick={(e) => {
-          if (e.target === e.currentTarget) {
-            setShowStatusDialog({ show: false, reportId: null, newStatus: null });
-          }
-        }}
-      >
-        <div className="bg-neutral-900 border border-neutral-800 rounded-xl p-6 max-w-md w-full animate-fade-in">
-          <h3 className="text-xl font-semibold text-white mb-3">Confirm Status Update</h3>
-          <p className="text-neutral-300 mb-6">
-            Are you sure you want to mark this report as{' '}
-            <span className={`font-medium ${getStatusColor(showStatusDialog.newStatus)}`}>
-              {statusText}
-            </span>?
-            <span className="block mt-2 text-sm text-neutral-400">
-              This action will be recorded and cannot be undone.
-            </span>
-          </p>
-          <div className="flex justify-end gap-3 pt-2">
-            <button
-              onClick={() => setShowStatusDialog({ show: false, reportId: null, newStatus: null })}
-              disabled={isUpdating}
-              className="px-4 py-2 text-sm font-medium text-neutral-300 hover:text-white transition-colors disabled:opacity-50"
-            >
-              Cancel
-            </button>
-            <button
-              onClick={confirmStatusUpdate}
-              disabled={isUpdating}
-              className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors ${getButtonColor(showStatusDialog.newStatus)} ${isUpdating ? 'opacity-50 cursor-not-allowed' : ''}`}
-            >
-              {isUpdating ? 'Updating...' : `Mark as ${statusText}`}
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  };
-
   return (
     <div className="p-4 max-w-7xl mx-auto">
-      <StatusUpdateDialog />
+      {statusChange && <StatusDialog {...statusChange} onClose={() => setStatusChange(null)} onSaved={fetchReports} />}
       {isLoading && (
         <div className="fixed inset-0 z-40 flex flex-col items-center justify-center gap-4 bg-black/70 backdrop-blur-sm">
           <div className="h-16 w-16 rounded-full border-4 border-blue-500/40 border-t-blue-500 animate-spin" />
@@ -467,8 +332,7 @@ export default function AdminDashboard() {
                     </Link>
                     <select
                       value={report.status}
-                      disabled={updatingStatus[report.reportId]}
-                      onChange={(event) => updateStatus(report.reportId, event.target.value as Report['status'])}
+                      onChange={(event) => setStatusChange({ reportId: report.reportId, newStatus: event.target.value as Report['status'] })}
                       className="flex-1 px-3 py-1.5 text-sm rounded-lg border border-border bg-background text-foreground"
                     >
                       {['PENDING', 'IN_PROGRESS', 'RESOLVED', 'DISMISSED'].map((statusOption) => (
@@ -478,9 +342,6 @@ export default function AdminDashboard() {
                       ))}
                     </select>
                   </div>
-                  {updatingStatus[report.reportId] && (
-                    <div className="text-xs text-blue-400">Updating status...</div>
-                  )}
                 </div>
               </div>
               <div className="text-xs text-neutral-500 mt-auto pt-2 text-right">

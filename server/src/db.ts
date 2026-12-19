@@ -206,6 +206,8 @@ export const reports = {
   },
   setStatus: (id: string, status: ReportStatus) =>
     db.prepare(`UPDATE Report SET status = ?, updatedAt = ${NOW} WHERE id = ?`).run(status, id),
+  setPosition: (id: string, latitude: number, longitude: number) =>
+    db.prepare("UPDATE Report SET latitude = ?, longitude = ? WHERE id = ?").run(latitude, longitude, id),
   remove: (id: string) => db.prepare("DELETE FROM Report WHERE id = ?").run(id),
   assignments: (id: string) =>
     db

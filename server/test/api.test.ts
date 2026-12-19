@@ -150,3 +150,35 @@ test("photo analysis without a key reports an error instead of fake details", as
   assert.equal(r.status, 503);
   assert.deepEqual(Object.keys(r.body), ["error"]);
 });
+
+test("a typed address is looked up and put on the map; the pin's position is kept", async (t) => {
+  const realFetch = globalThis.fetch;
+  const queries: string[] = [];
+  t.mock.method(globalThis, "fetch", (async (input: string, init?: RequestInit) => {
+    const url = new URL(input);
+    if (url.host !== "nominatim.openstreetmap.org") return realFetch(input, init);
+    queries.push(url.searchParams.get("q")!);
+    return Response.json(url.searchParams.get("q") === "Mallital, Nainital" ? [{ lat: "29.39", lon: "79.45" }] : []);
+  }) as typeof fetch);
+
+  const position = async (id: string) => {
+    const { latitude, longitude } = (await call("GET", `/reports/${id}`, undefined, admin)).body;
+    return [latitude, longitude];
+  };
+  const typed = await submit({ latitude: null, longitude: null, location: "Shop 4, Mallital, Nainital" });
+  for (let i = 0; i < 50 && (await position(typed))[0] === null; i++) await new Promise((r) => setTimeout(r, 100));
+  assert.deepEqual(await position(typed), [29.39, 79.45]);
+  assert.deepEqual(queries, ["Shop 4, Mallital, Nainital", "Mallital, Nainital"]);
+
+  const pinned = await submit({ location: "Mallital, Nainital" });
+  assert.deepEqual(await position(pinned), [29.35123, 79.55123]);
+  assert.equal(queries.length, 2);
+});
+
+test("local news prefers headlines naming the place then adds other mentions without repeats", async (t) => {
+  const { localNews } = await import("../src/chat/tools.ts");
+  const rss = (...titles: string[]) => titles.map((x) => `<item><title>${x}</title><link>https://x</link></item>`).join("");
+  t.mock.method(globalThis, "fetch", (async (input: string) =>
+    new Response(new URL(input).searchParams.get("q")!.startsWith("intitle:") ? rss("Dehradun A") : rss("Dehradun A", "Other B"))) as typeof fetch);
+  assert.deepEqual((await localNews("Dehradun, Uttarakhand")).map((n) => n.title), ["Dehradun A", "Other B"]);
+});

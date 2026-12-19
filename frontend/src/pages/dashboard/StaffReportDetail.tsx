@@ -2,6 +2,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { useSession } from "@/lib/session";
 import { useEffect, useMemo, useState } from "react";
 import { FeedbackList } from "@/components/feedback/FeedbackList";
+import { StatusUpdateCard } from "@/components/report/StatusUpdate";
 import type { ReportStatus, ReportType } from "@/lib/types";
 
 type AssignmentUser = { id: number; name: string; email: string; role: string };
@@ -29,8 +30,6 @@ type ReportDetail = {
   assignments?: AssignmentUser[];
 };
 
-const STATUS_OPTIONS: ReportStatus[] = ["PENDING", "IN_PROGRESS", "RESOLVED", "DISMISSED"];
-
 export default function StaffReportDetailPage() {
   const navigate = useNavigate();
   const params = useParams<{ id: string }>();
@@ -40,8 +39,6 @@ export default function StaffReportDetailPage() {
   const [report, setReport] = useState<ReportDetail | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [updatingStatus, setUpdatingStatus] = useState(false);
-  const [showStatusDialog, setShowStatusDialog] = useState({ show: false, newStatus: null as ReportStatus | null });
   const [latestSentiment, setLatestSentiment] = useState<string | null>(null);
 
   useEffect(() => {
@@ -91,31 +88,6 @@ export default function StaffReportDetailPage() {
 
   const role = (session?.user as any)?.role;
   const canUpdateStatus = useMemo(() => role === "DEPARTMENT_STAFF", [role]);
-
-  const handleStatusUpdate = (newStatus: ReportStatus) => {
-    if (!report || updatingStatus || report.status === newStatus) return;
-    setShowStatusDialog({ show: true, newStatus });
-  };
-
-  const confirmStatusUpdate = async () => {
-    if (!report || !showStatusDialog.newStatus) return;
-    try {
-      setUpdatingStatus(true);
-      const res = await fetch(`/api/reports/${report.reportId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: showStatusDialog.newStatus }),
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body?.error || "Failed to update status");
-      }
-      await fetchReport();
-    } finally {
-      setUpdatingStatus(false);
-      setShowStatusDialog({ show: false, newStatus: null });
-    }
-  };
 
   const getStatusBadge = (status: ReportStatus) => {
     const map: Record<ReportStatus, string> = {
@@ -205,24 +177,7 @@ export default function StaffReportDetailPage() {
         )}
       </div>
 
-      {canUpdateStatus && (
-        <div className="bg-card border border-border rounded-xl p-6">
-          <h3 className="text-lg font-semibold text-foreground mb-4">Update Status</h3>
-          <div className="flex flex-wrap gap-3">
-            {STATUS_OPTIONS.map((statusOption) => (
-              <button
-                key={statusOption}
-                type="button"
-                disabled={updatingStatus}
-                onClick={() => handleStatusUpdate(statusOption)}
-                className={`px-4 py-2 rounded-lg border text-sm transition-all ${report.status === statusOption ? "bg-blue-600 text-white border-blue-600" : "bg-background text-foreground border-border hover:border-blue-500"} ${updatingStatus ? "opacity-50 cursor-not-allowed" : ""}`}
-              >
-                {statusOption.replace("_", " ")}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
+      {canUpdateStatus && <StatusUpdateCard report={report} onSaved={fetchReport} />}
 
       <div className="flex justify-between items-center text-sm text-muted-foreground">
         <Link to="/dashboard" className="hover:text-foreground transition-colors">← Back to Dashboard</Link>

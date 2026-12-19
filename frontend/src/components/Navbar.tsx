@@ -60,10 +60,10 @@ export default function Navbar() {
               >
                 Contact
               </Link>
-              <button className="group flex h-9 items-center gap-2 rounded-full bg-destructive/10 pl-4 pr-5 text-sm font-medium text-destructive ring-1 ring-inset ring-destructive/20 transition-all hover:bg-destructive/15">
+              <a href="tel:112" className="group flex shrink-0 whitespace-nowrap h-9 items-center gap-2 rounded-full bg-destructive/10 pl-4 pr-5 text-sm font-medium text-destructive ring-1 ring-inset ring-destructive/20 transition-all hover:bg-destructive/15">
                 <span className="h-2 w-2 rounded-full bg-destructive animate-pulse shadow-[0_0_12px_theme(colors.destructive)]"></span>
                 Emergency: 112
-              </button>
+              </a>
 
               {/* Auth controls beside emergency */}
               {status === 'authenticated' ? (

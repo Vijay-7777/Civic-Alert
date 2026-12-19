@@ -23,6 +23,7 @@ frontend/          React website (Vite, TypeScript, Tailwind)
   src/pages/         One file per page; routes are in src/App.tsx
   src/components/    Shared, map, report, feedback and UI components
   src/lib/           Session, types, utilities
+  e2e/               Browser tests
 server/            Express API (TypeScript)
   src/routes/        API endpoints
   src/chat/          Chat assistant
@@ -91,13 +92,17 @@ npm.cmd --prefix server start
 ```powershell
 npm.cmd --prefix server run typecheck
 npm.cmd --prefix server test
-npm.cmd --prefix frontend run build
+npm.cmd --prefix frontend run test:e2e
 ```
 
-The tests use an in-memory database and call no outside services.
+The API tests use an in-memory database. `test:e2e` builds the site and clicks
+through it in Microsoft Edge (Chrome on other systems; set `E2E_BROWSER` to
+change it) with a temporary database. Neither calls outside services.
 
 ## Privacy rules in the API
 
+- A typed address is sent to OpenStreetMap's Nominatim service to place the
+  report on the map. The report's text, photo and reporter are not sent.
 - The hotspot map gets only a category and an approximate position.
 - Tracking by ID shows the report's status and content, never the reporter.
 - Reporter details of an anonymous report are returned only to its author. If

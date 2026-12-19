@@ -1,4 +1,4 @@
-import React from "react";
+import { Phone } from "lucide-react";
 
 type DepartmentContact = {
     name: string;
@@ -144,9 +144,9 @@ export default function ContactPage() {
                                 <div className="mt-2 flex flex-col gap-1 text-sm">
                                     <div className="inline-flex items-center gap-2">
                                         <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-400 text-xs font-medium">
-                                            +91
+                                            <Phone className="h-3 w-3" aria-hidden="true" />
                                         </span>
-                                        <span className="font-mono text-base text-foreground">{dept.phone}</span>
+                                        <a href={`tel:${dept.phone}`} className="font-mono text-base text-foreground hover:underline">{dept.phone}</a>
                                     </div>
                                     {dept.email && (
                                         <div className="inline-flex items-center gap-2 text-xs md:text-sm text-muted-foreground">
@@ -170,8 +170,8 @@ export default function ContactPage() {
 
                     <div className="mt-10 text-xs md:text-sm text-muted-foreground text-center md:text-left">
                         <p>
-                            Numbers above follow Indian dialling format. Actual phone numbers may differ for your city.
-                            please verify with official government sources for the most accurate contact details.
+                            These are Indian short codes: dial them as shown, without +91. Actual phone numbers may differ for your city.
+                            Please verify with official government sources for the most accurate contact details.
                         </p>
                     </div>
                 </div>

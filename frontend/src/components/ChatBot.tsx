@@ -296,7 +296,7 @@ ${newsText}`,
     }
 
     return (
-        <div className="fixed bottom-6 right-6 z-50 w-96 h-[600px]">
+        <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50 w-[calc(100vw-2rem)] max-w-96 h-[min(600px,calc(100dvh-6rem))]">
             <Card className="h-full flex flex-col shadow-2xl border-border">
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4 bg-gradient-to-r from-primary/10 to-primary/5">
                     <CardTitle className="flex items-center gap-2 text-lg">
@@ -314,7 +314,7 @@ ${newsText}`,
                 </CardHeader>
 
                 <CardContent className="flex-1 flex flex-col p-0 overflow-hidden">
-                    <div className="flex-1 overflow-y-auto p-4" style={{ maxHeight: 'calc(600px - 180px)' }}>
+                    <div className="flex-1 min-h-0 overflow-y-auto p-4">
                         <div className="space-y-4">
                             {messages.map((message) => (
                                 <div

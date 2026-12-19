@@ -84,7 +84,7 @@ export function FeedbackList({ reportId, isAdmin = false }: FeedbackListProps) {
 
   if (feedbacks.length === 0) {
     return (
-      <div className="text-center py-8 text-gray-500">
+      <div className="text-center py-8 text-muted-foreground">
         <MessageSquare className="mx-auto h-12 w-12 text-gray-300" />
         <p className="mt-2">No feedback yet. Be the first to leave a comment!</p>
       </div>
@@ -119,7 +119,7 @@ export function FeedbackList({ reportId, isAdmin = false }: FeedbackListProps) {
                   <p className="font-medium">
                     {feedback.userName || 'Anonymous User'}
                   </p>
-                  <p className="text-xs text-gray-500">
+                  <p className="text-xs text-muted-foreground">
                     {formatDate(feedback.createdAt)}
                   </p>
                 </div>
@@ -130,7 +130,7 @@ export function FeedbackList({ reportId, isAdmin = false }: FeedbackListProps) {
                 </span>
               )}
             </div>
-            <p className="mt-2 text-gray-700">{feedback.comment}</p>
+            <p className="mt-2 text-foreground/90">{feedback.comment}</p>
             {feedback.sentimentLabel && (
               <div className="mt-2">
                 <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getSentimentColor(feedback.sentimentLabel)}`}>
