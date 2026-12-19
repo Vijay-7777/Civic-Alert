@@ -1,183 +1,108 @@
 # CrimeLens
 
-CrimeLens is a civic safety platform for submitting and tracking community
-reports. It combines a Next.js web application with a FastAPI assistant API,
-SQLite storage, optional AI assistance, and map-based location features.
+CrimeLens (shown in the app as "Civic Alert") is a civic safety platform for
+submitting and tracking community reports. It is a React website with a
+Node.js/Express API and a SQLite database.
 
-> **Status:** This project is under active development. Do not use it as a
-> replacement for emergency services. For an immediate emergency, contact
-> your local emergency number.
+> **Status:** under active development. It is not a replacement for emergency
+> services. In an emergency, call your local emergency number.
 
 ## Features
 
-- Anonymous or identified report submission
-- Report tracking and status updates
-- Interactive map and reverse geocoding
-- Department routing and report management
-- AI assistant for locality and report-related questions
-- Optional Gemini, Ollama, news, weather, and Qdrant integrations
-- Authentication and protected application routes
+- Anonymous or identified reports, with photo and location
+- Report tracking by ID, and feedback on reports
+- Hotspot map
+- Dashboards for users, departments, department staff and admins
+- Chat assistant for report tracking, nearby issues, weather and news
+- Optional photo analysis and general chat with Gemini (or Ollama for chat)
 
-## Project structure
+## Structure
 
 ```text
-frontend/
-  src/app/               Next.js pages and API routes
-  src/components/        Shared, map, report, feedback, and UI components
-  src/lib/               Authentication, database, and utilities
-  src/types/             TypeScript declarations
-  scripts/               Database migration and seed utilities
-  data/                  Local SQLite database (not committed)
-  package.json           Frontend dependencies and scripts
-backend/
-  app/                   FastAPI API and assistant implementations
-  tests/                 Integration and feature checks
-  docs/                  Integration and architecture notes
-  requirements/legacy/   Historical dependency lists
-  requirements.txt       Core API dependencies
-scripts/
-  start.ps1              Windows launcher for both services
+frontend/          React website (Vite, TypeScript, Tailwind)
+  src/pages/         One file per page; routes are in src/App.tsx
+  src/components/    Shared, map, report, feedback and UI components
+  src/lib/           Session, types, utilities
+server/            Express API (TypeScript)
+  src/routes/        API endpoints
+  src/chat/          Chat assistant
+  src/db.ts          Database schema and queries
+  data/              SQLite database (not committed)
+  scripts/seed.ts    Demo data
+  test/              API tests
+scripts/start.ps1  Starts both on Windows
 ```
 
-The database and seed input are kept in the frontend because the frontend and
-backend share the same SQLite file. Backend model configuration and diagnostic
-scripts remain in `backend/` because some load `.env` relative to that folder.
+## Setup
 
-## Prerequisites
-
-- Windows PowerShell
-- Node.js 18 or newer and npm
-- Python 3.11 or newer
-- Git
-
-The core application runs without optional AI services. Gemini, Ollama,
-Qdrant, news, weather, and embedding integrations require their own services
-and credentials.
-
-## Installation and configuration
-
-From the repository root, create the backend virtual environment and install
-the core dependencies:
+Requires Node.js 20.19+ (or 22.12+) and npm.
 
 ```powershell
-python -m venv backend/.venv
-backend/.venv/Scripts/python.exe -m pip install -r backend/requirements.txt
+npm.cmd --prefix server install
 npm.cmd --prefix frontend install
-```
-
-Create local environment files from the safe templates:
-
-```powershell
-Copy-Item backend/.env.example backend/.env
+Copy-Item server/.env.example server/.env
 Copy-Item frontend/.env.example frontend/.env
 ```
 
-Edit both files and replace placeholder values with your own development
-settings. Never commit `.env` files, API keys, authentication secrets, or
-local database files. The repository `.gitignore` excludes them by default.
+Set `JWT_SECRET` in `server/.env` to a long random string, for example from:
 
-## Run the application
+```powershell
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
 
-To start both services in the background:
+All other settings are optional; see the comments in the `.env.example` files.
+
+To add demo departments and accounts to an empty database:
+
+```powershell
+npm.cmd --prefix server run seed
+```
+
+The demo passwords are public, so never use them on a real site.
+
+## Run
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts/start.ps1
 ```
 
-The application is then available at:
-
-- Frontend: <http://localhost:3000>
-- API: <http://localhost:8000>
-- API documentation: <http://localhost:8000/docs>
-
-The launcher writes runtime logs to `logs/` and prints the process IDs. Stop
-the processes before starting another copy on the same ports.
-
-For foreground development, use two terminals:
+Or use two terminals, which reload when you edit code:
 
 ```powershell
-cd frontend
-npm.cmd run dev
+npm.cmd --prefix server run dev
+npm.cmd --prefix frontend run dev
 ```
 
+Open <http://localhost:3000>. The dev server passes `/api` requests to the API
+on port 4000.
+
+For production, build the website and let Express serve both from one port.
+Set `NODE_ENV=production` and use HTTPS, because login cookies are then sent
+only over HTTPS. Behind a reverse proxy, also configure Express's `trust proxy`
+setting so rate limits apply per visitor.
+
 ```powershell
-cd backend
-$env:PYTHONUTF8 = '1'
-.venv/Scripts/python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+npm.cmd --prefix frontend run build
+npm.cmd --prefix server start
 ```
 
-## Database
-
-Fresh clones do not include the local SQLite database. To create and seed a
-development database, run:
+## Check
 
 ```powershell
-npm.cmd --prefix frontend run setup
-```
-
-This runs the frontend migration and seed scripts. Do not run `seed` or
-`db:reset` against an existing database unless you intend to change or
-replace its data.
-
-## Optional integrations
-
-The core backend starts the API and basic assistant. Set the relevant
-variables in `backend/.env` only when using optional integrations:
-
-- **Gemini:** set `GEMINI_API_KEY`, `GEMINI_MODEL`, and `USE_GEMINI_API=true`.
-- **Ollama:** run Ollama locally and configure `OLLAMA_URL` and
-  `OLLAMA_MODEL`.
-- **Qdrant/vector search:** run Qdrant and configure `QDRANT_URL` plus the
-  embedding settings.
-- **News and weather:** provide the relevant news and weather API keys.
-
-Optional imports are handled with fallbacks where supported. Historical files
-under `backend/requirements/legacy/` are reference configurations, not a
-single installation recipe.
-
-## Validation
-
-Run the frontend checks from the repository root:
-
-```powershell
-npm.cmd --prefix frontend exec tsc -- --noEmit
+npm.cmd --prefix server run typecheck
+npm.cmd --prefix server test
 npm.cmd --prefix frontend run build
 ```
 
-Run a focused backend check:
+The tests use an in-memory database and call no outside services.
 
-```powershell
-backend/.venv/Scripts/python.exe -m tests.test_routing
-```
+## Privacy rules in the API
 
-Some backend checks call external services or create reports. Review a test
-before running it against existing data.
+- The hotspot map gets only a category and an approximate position.
+- Tracking by ID shows the report's status and content, never the reporter.
+- Reporter details of an anonymous report are returned only to its author. If
+  the author was signed in, the database still links the report to the account
+  so it appears in their own list.
+- Department accounts can see and update only their own department's reports.
 
-## Security and privacy
-
-Do not commit secrets or real user reports. If a secret has ever been
-committed or shared publicly, revoke and replace it immediately. This project
-is a development application and should receive a security review before
-handling real personal, location, or incident data.
-
-## Before the first GitHub push
-
-If this is being published as one repository, initialize Git from the
-repository root and make sure the old nested `frontend/.git` metadata is not
-included. Review the staged file list before pushing:
-
-```powershell
-git status --short
-git add .
-git status --short
-```
-
-Confirm that no `.env`, database, log, `node_modules`, `.venv`, or `.next`
-files are staged. If a secret was ever committed in Git history, removing the
-working-tree file is not enough; rotate the secret and rewrite the history
-before making the repository public.
-
-## License
-
-No license has been selected yet. Add a `LICENSE` file before publishing if
-you want others to use, modify, or redistribute this project.
+Never commit `.env` files, API keys, databases or real reports.
