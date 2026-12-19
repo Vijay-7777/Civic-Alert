@@ -18,7 +18,7 @@ export const config = {
   jwtSecret: env.JWT_SECRET ?? "",
   databasePath: env.DATABASE_PATH === ":memory:" ? ":memory:" : env.DATABASE_PATH
     ? path.resolve(SERVER_ROOT, env.DATABASE_PATH)
-    : path.join(SERVER_ROOT, "data", "crime_lens.db"),
+    : path.join(SERVER_ROOT, "data", "civic_alert.db"),
   geminiApiKey: env.GEMINI_API_KEY ?? "",
   geminiModel: (env.GEMINI_MODEL || "gemini-2.5-flash").replace(/^models\//, ""),
   ollamaUrl: env.OLLAMA_URL || "http://localhost:11434/api/generate",
