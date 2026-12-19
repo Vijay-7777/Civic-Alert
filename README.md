@@ -1,4 +1,4 @@
-# CrimeLens
+# Civic Alert
 
 Civic Alert is a civic safety platform for submitting and tracking community
 reports. It is a React website with a

@@ -20,7 +20,7 @@ const env = {
 const ACCOUNTS = {
   admin: ["admin@gmail.com", "adminadmin"],
   department: ["police@gmail.com", "police123"],
-  staff: ["police.staff1@crimelens.local", "police123"],
+  staff: ["police.staff1@civicalert.local", "police123"],
 };
 
 let server;

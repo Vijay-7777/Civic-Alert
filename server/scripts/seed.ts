@@ -43,9 +43,9 @@ db.transaction(() => {
     const id = addDepartment.run(name, description).lastInsertRowid;
     const password = hash(`${login}123`);
     addUser.run(`${login}@gmail.com`, `${name} Department`, password, "DEPARTMENT", id);
-    addUser.run(`${login}.head@crimelens.local`, `${name} Department Head`, password, "DEPARTMENT_HEAD", id);
+    addUser.run(`${login}.head@civicalert.local`, `${name} Department Head`, password, "DEPARTMENT_HEAD", id);
     for (let i = 1; i <= 3; i++) {
-      addUser.run(`${login}.staff${i}@crimelens.local`, `${name} Staff ${i}`, password, "DEPARTMENT_STAFF", id);
+      addUser.run(`${login}.staff${i}@civicalert.local`, `${name} Staff ${i}`, password, "DEPARTMENT_STAFF", id);
     }
   }
 })();
@@ -53,5 +53,5 @@ db.transaction(() => {
 console.log(`Demo accounts created (email / password):
   admin@gmail.com / adminadmin
   user@gmail.com / useruser
-  <dept>@gmail.com, <dept>.head@crimelens.local, <dept>.staff1-3@crimelens.local / <dept>123
+  <dept>@gmail.com, <dept>.head@civicalert.local, <dept>.staff1-3@civicalert.local / <dept>123
   where <dept> is one of: ${DEPARTMENTS.map((d) => d[2]).join(", ")}`);
