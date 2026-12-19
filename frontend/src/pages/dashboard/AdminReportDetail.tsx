@@ -2,6 +2,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { useSession } from "@/lib/session";
 import { useEffect, useMemo, useState } from "react";
 import { FeedbackList } from "@/components/feedback/FeedbackList";
+import { StatusUpdateCard } from "@/components/report/StatusUpdate";
 import type { ReportStatus, ReportType } from "@/lib/types";
 
 type AssignmentUser = { id: number; name: string; email: string; role: string };
@@ -29,8 +30,6 @@ type ReportDetail = {
   assignments?: AssignmentUser[];
 };
 
-const STATUS_OPTIONS: ReportStatus[] = ["PENDING", "IN_PROGRESS", "RESOLVED", "DISMISSED"];
-
 export default function AdminReportDetailPage() {
   const navigate = useNavigate();
   const params = useParams<{ id: string }>();
@@ -40,8 +39,6 @@ export default function AdminReportDetailPage() {
   const [report, setReport] = useState<ReportDetail | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [updatingStatus, setUpdatingStatus] = useState(false);
-  const [showStatusDialog, setShowStatusDialog] = useState({ show: false, newStatus: null as ReportStatus | null });
   const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
   const [staffOptions, setStaffOptions] = useState<AssignmentUser[]>([]);
   const [selectedStaff, setSelectedStaff] = useState<number[]>([]);
@@ -98,31 +95,6 @@ export default function AdminReportDetailPage() {
   const role = (session?.user as any)?.role;
   const canUpdateStatus = useMemo(() => role === "ADMIN", [role]);
   const canAssignStaff = useMemo(() => role === "ADMIN", [role]);
-
-  const handleStatusUpdate = (newStatus: ReportStatus) => {
-    if (!report || updatingStatus || report.status === newStatus) return;
-    setShowStatusDialog({ show: true, newStatus });
-  };
-
-  const confirmStatusUpdate = async () => {
-    if (!report || !showStatusDialog.newStatus) return;
-    try {
-      setUpdatingStatus(true);
-      const res = await fetch(`/api/reports/${report.reportId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: showStatusDialog.newStatus }),
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body?.error || "Failed to update status");
-      }
-      await fetchReport();
-    } finally {
-      setUpdatingStatus(false);
-      setShowStatusDialog({ show: false, newStatus: null });
-    }
-  };
 
   const openAssignModal = async () => {
     if (!report) return;
@@ -278,7 +250,17 @@ export default function AdminReportDetailPage() {
             <h3 className="text-xl font-semibold text-foreground">Assignments</h3>
             <p className="text-sm text-muted-foreground">Manage staff responsible for this report.</p>
           </div>
-          
+          {canAssignStaff && (
+            <button
+              type="button"
+              onClick={openAssignModal}
+              disabled={!report.departmentId}
+              title={report.departmentId ? undefined : "This report has no department yet"}
+              className="px-4 py-2 rounded-lg border border-border bg-background hover:bg-background/60 transition disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              Manage Assignments
+            </button>
+          )}
         </div>
 
         {report.assignments && report.assignments.length > 0 ? (
@@ -299,6 +281,8 @@ export default function AdminReportDetailPage() {
           <p className="text-sm text-muted-foreground">No staff assigned yet.</p>
         )}
       </div>
+
+      {canUpdateStatus && <StatusUpdateCard report={report} onSaved={fetchReport} />}
 
       <div className="bg-card border border-border rounded-xl p-6">
         <FeedbackList reportId={report.reportId} isAdmin />

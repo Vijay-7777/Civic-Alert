@@ -1,6 +1,7 @@
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useSession } from "@/lib/session";
 import { useEffect, useMemo, useState } from "react";
+import { StatusUpdateCard } from "@/components/report/StatusUpdate";
 import type { ReportStatus, ReportType } from "@/lib/types";
 
 type AssignmentUser = {
@@ -33,8 +34,6 @@ type ReportDetail = {
   assignments?: AssignmentUser[];
 };
 
-const STATUS_OPTIONS: ReportStatus[] = ["PENDING", "IN_PROGRESS", "RESOLVED", "DISMISSED"];
-
 export default function ReportDetailPage() {
   const navigate = useNavigate();
   const params = useParams<{ id: string }>();
@@ -44,11 +43,7 @@ export default function ReportDetailPage() {
   const [report, setReport] = useState<ReportDetail | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [updatingStatus, setUpdatingStatus] = useState(false);
-  const [showStatusDialog, setShowStatusDialog] = useState({
-    show: false,
-    newStatus: null as ReportStatus | null
-  });
+  const [removeError, setRemoveError] = useState("");
   const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
   const [staffOptions, setStaffOptions] = useState<AssignmentUser[]>([]);
   const [selectedStaff, setSelectedStaff] = useState<number[]>([]);
@@ -94,6 +89,7 @@ export default function ReportDetailPage() {
     const remaining = report.assignments
       .map((assignee) => assignee.id)
       .filter((id) => id !== userId);
+    setRemoveError("");
 
     try {
       const res = await fetch(`/api/reports/${report.reportId}/assignments`, {
@@ -109,7 +105,7 @@ export default function ReportDetailPage() {
 
       await fetchReport();
     } catch (err: any) {
-      console.error("Failed to remove assignee", err);
+      setRemoveError(err instanceof TypeError ? "Can't reach the server. Please try again." : err.message);
     }
   };
 
@@ -124,38 +120,6 @@ export default function ReportDetailPage() {
     if (!role) return false;
     return ["ADMIN", "DEPARTMENT", "DEPARTMENT_HEAD"].includes(role);
   }, [role]);
-
-  const handleStatusUpdate = async (newStatus: ReportStatus) => {
-    if (!report || updatingStatus || report.status === newStatus) return;
-
-    // Show confirmation dialog
-    setShowStatusDialog({ show: true, newStatus });
-  };
-
-  const confirmStatusUpdate = async () => {
-    if (!report || !showStatusDialog.newStatus) return;
-
-    try {
-      setUpdatingStatus(true);
-      const res = await fetch(`/api/reports/${report.reportId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: showStatusDialog.newStatus, userId: session?.user?.id }),
-      });
-
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body?.error || "Failed to update status");
-      }
-
-      await fetchReport();
-    } catch (err) {
-      console.error("Failed to update status:", err);
-    } finally {
-      setUpdatingStatus(false);
-      setShowStatusDialog({ show: false, newStatus: null });
-    }
-  };
 
   const openAssignModal = async () => {
     if (!report) return;
@@ -231,86 +195,6 @@ export default function ReportDetailPage() {
     return map[status];
   };
 
-  // Status update confirmation dialog
-  const StatusUpdateDialog = () => {
-    if (!showStatusDialog.show || !showStatusDialog.newStatus) {
-      return null;
-    }
-
-    const getStatusText = (status: ReportStatus) => {
-      switch (status) {
-        case 'RESOLVED': return 'Resolved';
-        case 'DISMISSED': return 'Dismissed';
-        case 'IN_PROGRESS': return 'In Progress';
-        case 'PENDING': return 'Pending';
-        default: return status;
-      }
-    };
-
-    const getStatusColor = (status: ReportStatus) => {
-      switch (status) {
-        case 'RESOLVED': return 'text-green-400';
-        case 'DISMISSED': return 'text-amber-400';
-        case 'IN_PROGRESS': return 'text-blue-400';
-        case 'PENDING': return 'text-amber-400';
-        default: return 'text-neutral-400';
-      }
-    };
-
-    const getButtonColor = (status: ReportStatus) => {
-      switch (status) {
-        case 'RESOLVED': return 'bg-green-600 hover:bg-green-700 text-white';
-        case 'DISMISSED': return 'bg-amber-600 hover:bg-amber-700 text-white';
-        case 'IN_PROGRESS': return 'bg-blue-600 hover:bg-blue-700 text-white';
-        case 'PENDING': return 'bg-amber-600 hover:bg-amber-700 text-white';
-        default: return 'bg-neutral-600 hover:bg-neutral-700 text-white';
-      }
-    };
-
-    const statusText = getStatusText(showStatusDialog.newStatus);
-    const isUpdating = updatingStatus;
-
-    return (
-      <div
-        className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4"
-        onClick={(e) => {
-          if (e.target === e.currentTarget) {
-            setShowStatusDialog({ show: false, newStatus: null });
-          }
-        }}
-      >
-        <div className="bg-neutral-900 border border-neutral-800 rounded-xl p-6 max-w-md w-full animate-fade-in">
-          <h3 className="text-xl font-semibold text-white mb-3">Confirm Status Update</h3>
-          <p className="text-neutral-300 mb-6">
-            Are you sure you want to mark this report as{' '}
-            <span className={`font-medium ${getStatusColor(showStatusDialog.newStatus)}`}>
-              {statusText}
-            </span>?
-            <span className="block mt-2 text-sm text-neutral-400">
-              This action will be recorded and cannot be undone.
-            </span>
-          </p>
-          <div className="flex justify-end gap-3 pt-2">
-            <button
-              onClick={() => setShowStatusDialog({ show: false, newStatus: null })}
-              disabled={isUpdating}
-              className="px-4 py-2 text-sm font-medium text-neutral-300 hover:text-white transition-colors disabled:opacity-50"
-            >
-              Cancel
-            </button>
-            <button
-              onClick={confirmStatusUpdate}
-              disabled={isUpdating}
-              className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors ${getButtonColor(showStatusDialog.newStatus)} ${isUpdating ? 'opacity-50 cursor-not-allowed' : ''}`}
-            >
-              {isUpdating ? 'Updating...' : `Mark as ${statusText}`}
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  };
-
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-[60vh] bg-black">
@@ -337,7 +221,6 @@ export default function ReportDetailPage() {
 
   return (
     <div className="max-w-5xl mx-auto p-6 space-y-6">
-      <StatusUpdateDialog />
       <div className="flex items-center justify-between gap-4">
         <div>
           <p className="text-sm text-muted-foreground mb-1">Report #{report.reportId}</p>
@@ -417,6 +300,7 @@ export default function ReportDetailPage() {
           )}
         </div>
 
+        {removeError && <p role="alert" className="text-sm text-red-400">{removeError}</p>}
         {report.assignments && report.assignments.length > 0 ? (
           <ul className="divide-y divide-border rounded-lg border border-border">
             {report.assignments.map((assignee) => (
@@ -445,28 +329,7 @@ export default function ReportDetailPage() {
         )}
       </div>
 
-      {canUpdateStatus && (
-        <div className="bg-card border border-border rounded-xl p-6">
-          <h3 className="text-lg font-semibold text-foreground mb-4">Update Status</h3>
-          <div className="flex flex-wrap gap-3">
-            {STATUS_OPTIONS.map((statusOption) => (
-              <button
-                key={statusOption}
-                type="button"
-                disabled={updatingStatus}
-                onClick={() => handleStatusUpdate(statusOption)}
-                className={`px-4 py-2 rounded-lg border text-sm transition-all ${report.status === statusOption
-                  ? "bg-blue-600 text-white border-blue-600"
-                  : "bg-background text-foreground border-border hover:border-blue-500"
-                  } ${updatingStatus ? "opacity-50 cursor-not-allowed" : ""}`}
-              >
-                {statusOption.replace("_", " ")}
-              </button>
-            ))}
-          </div>
-          {updatingStatus && <p className="text-xs text-muted-foreground mt-3">Updating status...</p>}
-        </div>
-      )}
+      {canUpdateStatus && <StatusUpdateCard report={report} onSaved={fetchReport} />}
 
       <div className="flex justify-between items-center text-sm text-muted-foreground">
         <Link to="/dashboard" className="hover:text-foreground transition-colors">

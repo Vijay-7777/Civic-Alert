@@ -3,7 +3,7 @@ import { reports } from "../db.ts";
 import { generate } from "../gemini.ts";
 import { trackingView } from "../routes/reports.ts";
 import { detectIntent, extractPlace, extractReportId } from "./intent.ts";
-import { distanceKm, geocode, news, placeName, weather, type Coordinates } from "./tools.ts";
+import { distanceKm, geocode, localNews, news, placeName, weather, type Coordinates } from "./tools.ts";
 
 /** Shape the chat widget expects. */
 interface Reply {
@@ -83,7 +83,7 @@ export async function answer(message: string, here?: Coordinates): Promise<Reply
         return { success: true, intent: "news", data: { items: await news("India") } };
       case "local_news": {
         const name = place ?? (here && (await placeName(here)));
-        return name ? { success: true, intent: "news", data: { items: await news(name) } } : fail(NEED_PLACE, "news");
+        return name ? { success: true, intent: "news", data: { items: await localNews(name) } } : fail(NEED_PLACE, "news");
       }
       case "weather": {
         if (!config.weatherApiKey) return fail("Weather isn't set up on this server yet.", "weather");

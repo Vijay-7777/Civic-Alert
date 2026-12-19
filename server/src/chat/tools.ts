@@ -19,6 +19,25 @@ export async function geocode(place: string): Promise<Coordinates | null> {
   return hit ? { lat: Number(hit.lat), lon: Number(hit.lon) } : null;
 }
 
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Position of a typed Indian address, or null. House numbers and landmarks are often unknown to
+ * OpenStreetMap, so leading parts are dropped one at a time. The last two parts are never split:
+ * a bare city name would put the report in the city centre.
+ */
+export async function geocodeAddress(address: string): Promise<Coordinates | null> {
+  const parts = address.split(",").map((p) => p.trim()).filter(Boolean);
+  for (let i = 0; i < 4 && (i === 0 || parts.length - i >= 2); i++) {
+    if (i > 0) await wait(1_100); // Nominatim allows one request a second.
+    const [hit] = await getJson("https://nominatim.openstreetmap.org/search", {
+      q: parts.slice(i).join(", "), format: "json", limit: "1", countrycodes: "in",
+    });
+    if (hit) return { lat: Number(hit.lat), lon: Number(hit.lon) };
+  }
+  return null;
+}
+
 export async function placeName({ lat, lon }: Coordinates): Promise<string | null> {
   const data = await getJson("https://nominatim.openstreetmap.org/reverse", { lat: String(lat), lon: String(lon), format: "json" });
   const a = data.address ?? {};
@@ -59,6 +78,19 @@ async function newsApi(query: string): Promise<NewsItem[]> {
   return (data.articles ?? [])
     .filter((a: any) => a.title && a.title !== "[Removed]")
     .map((a: any) => ({ title: a.title, description: a.description ?? "", source: a.source?.name ?? "", url: a.url }));
+}
+
+const NOT_NEWS = `-"price in" -"gold rate" -"petrol price" -"rate today"`;
+
+/** Google News stories about one place: those naming it in the headline first, then any that mention it. */
+export async function localNews(place: string): Promise<NewsItem[]> {
+  const name = place.split(",")[0].replaceAll('"', "").trim();
+  const items = await googleNews(`intitle:"${name}" when:14d ${NOT_NEWS}`);
+  if (items.length < 5) {
+    const seen = new Set(items.map((i) => i.title));
+    items.push(...(await googleNews(`"${name}" ${NOT_NEWS}`)).filter((i) => !seen.has(i.title)));
+  }
+  return items.slice(0, 5);
 }
 
 /** NewsAPI when a key is set, otherwise (or if it fails or is empty) Google News. */

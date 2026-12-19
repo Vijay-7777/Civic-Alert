@@ -78,7 +78,7 @@ export function FeedbackForm({ reportId, onFeedbackSubmitted }: FeedbackFormProp
               className="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
               disabled={isSubmitting}
             />
-            <label htmlFor="isPublic" className="text-sm text-gray-700">
+            <label htmlFor="isPublic" className="text-sm text-muted-foreground">
               Make this feedback public
             </label>
           </div>
